@@ -37,6 +37,7 @@ import {
     stopWaitForOwner,
     waitForOwner
 } from './actions';
+import { isAutoLoginInProgress, tryAutoLogin } from './autoLogin';
 import { LoginDialog, WaitForOwnerDialog } from './components';
 import { getTokenAuthUrl, isTokenAuthEnabled } from './functions';
 import logger from './logger';
@@ -114,6 +115,7 @@ MiddlewareRegistry.register(store => next => action => {
             }
         } else if (error.name === JitsiConferenceErrors.AUTHENTICATION_REQUIRED) {
             if (recoverable) {
+                tryAutoLogin(store, 'conference', action.conference);
                 store.dispatch(waitForOwner());
             } else {
                 store.dispatch(stopWaitForOwner());
@@ -205,6 +207,7 @@ MiddlewareRegistry.register(store => next => action => {
         // The WAIT_FOR_OWNER action is cyclic, and we don't want to hide the
         // login dialog every few seconds.
         isDialogOpen(store, LoginDialog)
+            || isAutoLoginInProgress(store.getState())
             || store.dispatch(openWaitForOwnerDialog());
         break;
     }
@@ -253,7 +256,8 @@ function _isWaitingForModerator({ getState }: IStore) {
  * is being dispatched.
  * @returns {void}
  */
-function _handleLogin({ dispatch, getState }: IStore) {
+function _handleLogin(store: IStore) {
+    const { dispatch, getState } = store;
     const state = getState();
     const config = state['features/base/config'];
     const room = state['features/base/conference'].room;
@@ -271,7 +275,7 @@ function _handleLogin({ dispatch, getState }: IStore) {
     }
 
     if (!isTokenAuthEnabled(state)) {
-        dispatch(openLoginDialog());
+        tryAutoLogin(store, 'connection') || dispatch(openLoginDialog());
 
         return;
     }

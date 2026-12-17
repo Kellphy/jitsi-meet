@@ -9,6 +9,7 @@ import { toJid } from '../../../base/connection/functions';
 import { _abstractMapStateToProps } from '../../../base/dialog/functions';
 import { translate } from '../../../base/i18n/functions';
 import { JitsiConnectionErrors } from '../../../base/lib-jitsi-meet';
+import { setPendingLogin } from '../../../saved-login/actions';
 import { authenticateAndUpgradeRole, cancelLogin } from '../../actions.native';
 
 /**
@@ -278,6 +279,12 @@ class LoginDialog extends Component<IProps, IState> {
         const { password, username } = this.state;
         const jid = toJid(username, this.props._configHosts ?? {});
         let r;
+
+        dispatch(setPendingLogin({
+            jid,
+            password,
+            mode: conference ? 'conference' : 'connection'
+        }));
 
         // If there's a conference it means that the connection has succeeded,
         // but authentication is required in order to join the room.
