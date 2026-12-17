@@ -20,7 +20,7 @@
 - Only `logins` is persisted; `pending` and `autoLoginServer` never reach storage.
 - `android:allowBackup="false"` in `android/app/src/main/AndroidManifest.xml` and `android/sdk/src/main/AndroidManifest.xml`.
 - Commits: Conventional Commits with mandatory scope (e.g. `feat(saved-login): ...`). `npm run lint:ci` and `npm run tsc:ci` must pass with 0 warnings.
-- Release APK: `LIBRE_BUILD=true`, `arm64-v8a` only, unsigned; the owner signs it with `B:\ZETC\TXT\Secrets\Qudo-Android-SignKey\qudo-jitsi-meet.jks` (alias `qudo`) in their own terminal.
+- Release APK: `LIBRE_BUILD=true`, `arm64-v8a` only, unsigned; the owner signs it with `<path-to-your-keystore>.jks` (alias `<key-alias>`) in their own terminal.
 
 ## Review Focus
 
@@ -158,7 +158,7 @@
 - [ ] **Step 2:** `android/app/build.gradle` abiFilters -> `'arm64-v8a'` only; commit `build(android): build arm64-v8a only`.
 - [ ] **Step 3:** In `android/`: `$env:JAVA_HOME=<jdk17>; $env:ANDROID_HOME='C:\Android\Sdk'; $env:LIBRE_BUILD='true'; .\gradlew assembleRelease` -> `android/app/build/outputs/apk/release/app-release-unsigned.apk`.
 - [ ] **Step 4:** `zipalign -p -f 4 app-release-unsigned.apk jitsi-meet-26.5.0-savedlogin-aligned.apk`.
-- [ ] **Step 5 (owner, own terminal):** `apksigner sign --ks "B:\ZETC\TXT\Secrets\Qudo-Android-SignKey\qudo-jitsi-meet.jks" --ks-key-alias qudo --out jitsi-meet-26.5.0-savedlogin.apk jitsi-meet-26.5.0-savedlogin-aligned.apk`.
-- [ ] **Step 6:** `apksigner verify --print-certs -v` -> "Verifies", signer `CN=Qudo`; REA `inspect_apk_signature` + `inspect_android_package` confirm package/version, arm64 libs, `allowBackup="false"`.
+- [ ] **Step 5 (owner, own terminal):** `apksigner sign --ks "<path-to-your-keystore>.jks" --ks-key-alias <key-alias> --out jitsi-meet-26.5.0-savedlogin.apk jitsi-meet-26.5.0-savedlogin-aligned.apk`.
+- [ ] **Step 6:** `apksigner verify --print-certs -v` -> "Verifies", signer is the owner's certificate; REA `inspect_apk_signature` + `inspect_android_package` confirm package/version, arm64 libs, `allowBackup="false"`.
 - [ ] **Step 7:** `git push -u origin saved-login` (to Kellphy/jitsi-meet).
 - [ ] **Step 8 (owner, phone):** uninstall the Play version, install the APK, sign in once on the server, close app, join again -> no popup; Settings -> Saved login -> Forget -> next join asks again.

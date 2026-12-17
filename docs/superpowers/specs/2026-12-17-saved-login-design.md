@@ -38,7 +38,7 @@ The saved login can be forgotten from Settings.
 - Storage: the existing persisted Redux storage (PersistenceRegistry -> AsyncStorage, app-private, unencrypted).
   Accepted by the owner together with `allowBackup="false"`.
 - Built as an arm64-v8a, LIBRE_BUILD (no Google services) release APK, signed by the owner with
-  `qudo-jitsi-meet.jks` in their own terminal (the password is never available to the build agent).
+  `<path-to-your-keystore>.jks` in their own terminal (the password is never available to the build agent).
 
 ## Approaches considered
 
