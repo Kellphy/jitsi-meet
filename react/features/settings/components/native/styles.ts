@@ -226,6 +226,17 @@ export default {
         marginHorizontal: BaseTheme.spacing[3]
     },
 
+    savedLoginItem: {
+        display: 'flex',
+        flexDirection: 'column',
+        marginHorizontal: BaseTheme.spacing[4],
+        marginVertical: BaseTheme.spacing[2]
+    },
+
+    savedLoginButton: {
+        marginTop: BaseTheme.spacing[2]
+    },
+
     linksButton: {
         width: '33%',
         justifyContent: 'center',

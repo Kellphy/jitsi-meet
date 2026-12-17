@@ -46,13 +46,14 @@ const SavedLoginSection = () => {
                     : entries.map(([ server, { jid } ]) => (
                         <View
                             key = { server }
-                            style = { styles.linksSection as ViewStyle }>
+                            style = { styles.savedLoginItem as ViewStyle }>
                             <Text style = { styles.text }>{ server }</Text>
                             <Text style = { styles.text }>{ jid }</Text>
                             <Button
                                 accessibilityLabel = 'settingsView.forgetSavedLogin'
                                 labelKey = 'settingsView.forgetSavedLogin'
                                 onClick = { onForget(server) }
+                                style = { styles.savedLoginButton }
                                 type = { BUTTON_TYPES.DESTRUCTIVE } />
                         </View>
                     ))
