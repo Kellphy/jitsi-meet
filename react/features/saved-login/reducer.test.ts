@@ -60,6 +60,22 @@ describe('SavedLogin Reducer Unit Tests', () => {
         expect(state).toEqual({ logins: {} });
     });
 
+    it('drops invalid persisted login entries and keeps valid ones', () => {
+        const state = reducer({
+            logins: {
+                good: { jid: 'a@x', password: 'p' },
+                // @ts-expect-error testing malformed persisted entries
+                nul: null,
+                // @ts-expect-error testing malformed persisted entries
+                noPassword: { jid: 'b@x' },
+                // @ts-expect-error testing malformed persisted entries
+                numeric: { jid: 1, password: 'q' }
+            }
+        }, { type: 'UNKNOWN_ACTION' });
+
+        expect(state).toEqual({ logins: { good: { jid: 'a@x', password: 'p' } } });
+    });
+
     it('keeps the state reference for valid input on unknown action', () => {
         const initial: ISavedLoginState = { logins: { h: { jid: 'a', password: 'p' } } };
 

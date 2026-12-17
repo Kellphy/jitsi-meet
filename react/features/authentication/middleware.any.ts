@@ -115,7 +115,7 @@ MiddlewareRegistry.register(store => next => action => {
             }
         } else if (error.name === JitsiConferenceErrors.AUTHENTICATION_REQUIRED) {
             if (recoverable) {
-                tryAutoLogin(store, 'conference', action.conference);
+                tryAutoLogin(store, 'conference', { conference: action.conference });
                 store.dispatch(waitForOwner());
             } else {
                 store.dispatch(stopWaitForOwner());
@@ -165,7 +165,10 @@ MiddlewareRegistry.register(store => next => action => {
                 && !jwt) {
             error.recoverable = true;
 
-            _handleLogin(store, true);
+            _handleLogin(store, {
+                connection: action.connection,
+                failedCredentials: error.credentials
+            });
         }
 
         break;
@@ -254,11 +257,15 @@ function _isWaitingForModerator({ getState }: IStore) {
  *
  * @param {Store} store - The redux store in which the specified {@code action}
  * is being dispatched.
- * @param {boolean} allowAutoLogin - Whether a saved login may be used (only
- * when the connection was refused, not on a manual login request).
+ * @param {Object} refusedConnection - The refused connection and the credentials
+ * it used; set only when the connection was refused (a saved login may then be
+ * used), not on a manual login request.
  * @returns {void}
  */
-function _handleLogin(store: IStore, allowAutoLogin = false) {
+function _handleLogin(store: IStore, refusedConnection?: {
+    connection?: Object;
+    failedCredentials?: { jid?: string; password?: string; };
+}) {
     const { dispatch, getState } = store;
     const state = getState();
     const config = state['features/base/config'];
@@ -277,7 +284,7 @@ function _handleLogin(store: IStore, allowAutoLogin = false) {
     }
 
     if (!isTokenAuthEnabled(state)) {
-        (allowAutoLogin && tryAutoLogin(store, 'connection')) || dispatch(openLoginDialog());
+        (refusedConnection && tryAutoLogin(store, 'connection', refusedConnection)) || dispatch(openLoginDialog());
 
         return;
     }

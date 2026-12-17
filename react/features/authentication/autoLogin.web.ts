@@ -7,10 +7,14 @@ import { AutoLoginMode } from '../saved-login/reducer';
  *
  * @param {IStore} _store - The redux store.
  * @param {AutoLoginMode} _mode - Whether auth is needed for the connection or the conference.
- * @param {IJitsiConference} _conference - The conference that needs auth.
+ * @param {Object} _challenge - The challenged conference / connection.
  * @returns {boolean}
  */
-export function tryAutoLogin(_store: IStore, _mode: AutoLoginMode, _conference?: IJitsiConference): boolean {
+export function tryAutoLogin(_store: IStore, _mode: AutoLoginMode, _challenge?: {
+    conference?: IJitsiConference;
+    connection?: Object;
+    failedCredentials?: { jid?: string; password?: string; };
+}): boolean {
     return false;
 }
 

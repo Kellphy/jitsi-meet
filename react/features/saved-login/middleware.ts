@@ -1,17 +1,20 @@
 import { CANCEL_LOGIN, UPGRADE_ROLE_FINISHED } from '../authentication/actionTypes';
+import { stopWaitForOwner } from '../authentication/actions.any';
 import { openLoginDialog } from '../authentication/actions.native';
 import { CONFERENCE_JOINED, SET_ROOM } from '../base/conference/actionTypes';
 import { checkIfCanJoin } from '../base/conference/actions.native';
 import { CONNECTION_ESTABLISHED, CONNECTION_FAILED } from '../base/connection/actionTypes';
 import MiddlewareRegistry from '../base/redux/MiddlewareRegistry';
+import PersistenceRegistry from '../base/redux/PersistenceRegistry';
 
+import { FORGET_SAVED_LOGIN, SAVE_LOGIN } from './actionTypes';
 import {
     clearPendingLogin,
     forgetSavedLogin,
     saveLogin,
     setAutoLoginServer
 } from './actions';
-import { getLoginToSave } from './functions';
+import { getConnectionUrl, getLoginToSave, isConnectionForServer } from './functions';
 
 MiddlewareRegistry.register(({ dispatch, getState }) => next => action => {
     // The authentication reducer drops this on UPGRADE_ROLE_FINISHED, so read it first.
@@ -24,7 +27,9 @@ MiddlewareRegistry.register(({ dispatch, getState }) => next => action => {
     case CONNECTION_ESTABLISHED: {
         const toSave = getLoginToSave(state, 'connection');
 
-        toSave && dispatch(saveLogin(toSave.serverKey, toSave.login));
+        toSave
+            && isConnectionForServer(getConnectionUrl(action.connection), toSave.serverKey)
+            && dispatch(saveLogin(toSave.serverKey, toSave.login));
         autoLoginServer && dispatch(setAutoLoginServer(undefined));
         break;
     }
@@ -50,10 +55,19 @@ MiddlewareRegistry.register(({ dispatch, getState }) => next => action => {
             toSave && dispatch(saveLogin(toSave.serverKey, toSave.login));
 
             // Join right away instead of waiting for the next "wait for owner" tick.
-            autoLoginServer && dispatch(checkIfCanJoin());
+            if (autoLoginServer) {
+                dispatch(stopWaitForOwner());
+                dispatch(checkIfCanJoin());
+            }
         }
         break;
     }
+
+    case SAVE_LOGIN:
+    case FORGET_SAVED_LOGIN:
+        // Do not wait for the throttled persistence.
+        PersistenceRegistry.persistState(state);
+        break;
 
     case CONNECTION_FAILED:
         action.error?.credentials && dispatch(clearPendingLogin());

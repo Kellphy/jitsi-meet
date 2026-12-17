@@ -37,11 +37,48 @@ const STORE_NAME = 'features/saved-login';
 
 PersistenceRegistry.register(STORE_NAME, { logins: true }, DEFAULT_STATE);
 
+/**
+ * Returns the state with only well-formed saved logins (string jid and
+ * password), keeping the reference when nothing needs to be dropped.
+ *
+ * @param {ISavedLoginState} state - The (possibly rehydrated) state.
+ * @returns {ISavedLoginState}
+ */
+function normalizeLogins(state: ISavedLoginState): ISavedLoginState {
+    const logins: { [key: string]: unknown; } | undefined
+        = state.logins && typeof state.logins === 'object' ? state.logins : undefined;
+
+    if (!logins) {
+        return {
+            ...state,
+            logins: {}
+        };
+    }
+
+    const isValid = (entry: unknown) => Boolean(entry) && typeof entry === 'object'
+        && typeof (entry as ISavedLogin).jid === 'string'
+        && typeof (entry as ISavedLogin).password === 'string';
+    const keys = Object.keys(logins);
+    const validKeys = keys.filter(key => isValid(logins[key]));
+
+    if (validKeys.length === keys.length) {
+        return state;
+    }
+
+    const validLogins: ISavedLoginState['logins'] = {};
+
+    for (const key of validKeys) {
+        validLogins[key] = logins[key] as ISavedLogin;
+    }
+
+    return {
+        ...state,
+        logins: validLogins
+    };
+}
+
 ReducerRegistry.register<ISavedLoginState>(STORE_NAME, (inputState = DEFAULT_STATE, action): ISavedLoginState => {
-    const state = inputState.logins && typeof inputState.logins === 'object'
-        ? inputState
-        : { ...inputState,
-            logins: {} };
+    const state = normalizeLogins(inputState);
 
     switch (action.type) {
     case CLEAR_PENDING_LOGIN: {

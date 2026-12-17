@@ -1559,7 +1559,7 @@
         "email": "Email",
         "emailPlaceholderText": "email@example.com",
         "forgetSavedLogin": "Forget saved login",
-        "forgetSavedLoginConfirm": "Forget the saved login for {{server}}? You will be asked to sign in on the next join.",
+        "forgetSavedLoginConfirm": "Forget the saved login for {{server}}? The app will no longer sign in automatically on this server.",
         "gavatarMessage": "If your email is associated with a Gravatar account, we will use it to display your profile picture.",
         "goTo": "Go to",
         "header": "Settings",

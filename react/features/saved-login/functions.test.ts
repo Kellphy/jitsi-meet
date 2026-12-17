@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import { IReduxState } from '../app/types';
+import { JITSI_CONNECTION_URL_KEY } from '../base/connection/constants';
 
-import { getAutoLoginDecision, getLoginToSave, getSavedLogin, getServerKey } from './functions';
+import {
+    getAutoLoginDecision,
+    getConnectionUrl,
+    getLoginToSave,
+    getSavedLogin,
+    getServerKey,
+    isConnectionForServer,
+    sanitizeAuthError
+} from './functions';
 import { IPendingLogin, ISavedLogin } from './reducer';
 
 const LOGIN: ISavedLogin = {
@@ -73,19 +82,65 @@ describe('saved-login functions', () => {
         expect(getAutoLoginDecision(state, 'conference')).toBe('attempt');
     });
 
-    it('decision is give-up / wait when already tried for this host', () => {
+    it('conference decision is wait when already tried for this host', () => {
         const state = makeState({ autoLoginServer: 'meet.example.com',
             logins: { 'meet.example.com': LOGIN } });
 
-        expect(getAutoLoginDecision(state, 'connection')).toBe('give-up');
         expect(getAutoLoginDecision(state, 'conference')).toBe('wait');
     });
 
-    it('decision is attempt when tried for a different host', () => {
-        const state = makeState({ autoLoginServer: 'other.example.com',
+    it('connection decision is driven by the failed credentials, not autoLoginServer', () => {
+        const state = makeState({ autoLoginServer: 'meet.example.com',
             logins: { 'meet.example.com': LOGIN } });
 
         expect(getAutoLoginDecision(state, 'connection')).toBe('attempt');
+        expect(getAutoLoginDecision(state, 'connection', { ...LOGIN })).toBe('give-up');
+        expect(getAutoLoginDecision(state, 'connection', { jid: LOGIN.jid,
+            password: 'typed' })).toBe('none');
+        expect(getAutoLoginDecision(state, 'connection', { jid: 'bob@meet.example.com',
+            password: LOGIN.password })).toBe('none');
+    });
+
+    it('conference decision is attempt when tried for a different host', () => {
+        const state = makeState({ autoLoginServer: 'other.example.com',
+            logins: { 'meet.example.com': LOGIN } });
+
+        expect(getAutoLoginDecision(state, 'conference')).toBe('attempt');
+    });
+
+    it('isConnectionForServer matches the lower-cased host incl. port', () => {
+        expect(isConnectionForServer(new URL('https://Meet.Example.com/room'), 'meet.example.com')).toBe(true);
+        expect(isConnectionForServer(new URL('https://meet.example.com:8443/r'), 'meet.example.com:8443')).toBe(true);
+        expect(isConnectionForServer(new URL('https://meet.example.com:8443/r'), 'meet.example.com')).toBe(false);
+        expect(isConnectionForServer(undefined, 'meet.example.com')).toBe(false);
+    });
+
+    it('isConnectionForServer rejects a stale connection of server A while B is current', () => {
+        const stateB = makeState({ logins: { 'a.example.com': LOGIN,
+            'b.example.com': LOGIN },
+        url: 'https://b.example.com/room' });
+        const connectionA = { [JITSI_CONNECTION_URL_KEY]: new URL('https://a.example.com/room') };
+
+        expect(isConnectionForServer(getConnectionUrl(connectionA), getServerKey(stateB) as string)).toBe(false);
+        expect(isConnectionForServer(getConnectionUrl({}), 'b.example.com')).toBe(false);
+    });
+
+    it('sanitizeAuthError never includes credentials', () => {
+        const error = {
+            authenticationError: 'not-authorized',
+            credentials: { ...LOGIN },
+            message: 'Authentication failed',
+            name: 'connection.passwordRequired'
+        };
+        const logged = JSON.stringify(sanitizeAuthError(error));
+
+        expect(logged).not.toContain(LOGIN.password);
+        expect(logged).not.toContain(LOGIN.jid);
+        expect(sanitizeAuthError(error)).toEqual({ authenticationError: 'not-authorized',
+            message: 'Authentication failed',
+            name: 'connection.passwordRequired' });
+        expect(sanitizeAuthError('connection.otherError')).toBe('connection.otherError');
+        expect(sanitizeAuthError(undefined)).toBeUndefined();
     });
 
     it('getLoginToSave returns the pending login for the same server and mode', () => {
