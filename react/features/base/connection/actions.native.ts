@@ -4,6 +4,7 @@ import { getCustomerDetails } from '../../jaas/actions.any';
 import { getJaasJWT, isVpaasMeeting } from '../../jaas/functions';
 import { replaceRoot } from '../../mobile/navigation/rootNavigationContainerRef';
 import { screen } from '../../mobile/navigation/routes';
+import { sanitizeAuthError } from '../../saved-login/functions';
 import { setJWT } from '../jwt/actions';
 import { JitsiConnectionErrors } from '../lib-jitsi-meet';
 
@@ -36,7 +37,7 @@ export function connect(id?: string, password?: string) {
 
                     return dispatch(_connectInternal(id, password));
                 }).catch(e => {
-                    logger.error('Connection error', e);
+                    logger.error('Connection error', sanitizeAuthError(e));
                 });
         }
 

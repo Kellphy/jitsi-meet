@@ -206,8 +206,8 @@ class PersistenceRegistry {
                 logger.error(
                     'Error parsing persisted subtree',
                     subtreeName,
-                    persistedSubtree,
-                    error);
+                    subtreeName === 'features/saved-login' ? '[redacted]' : persistedSubtree,
+                    subtreeName === 'features/saved-login' ? (error as Error)?.name : error);
             }
         }
 

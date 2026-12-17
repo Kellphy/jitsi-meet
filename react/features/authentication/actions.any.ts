@@ -2,6 +2,7 @@ import { IStore } from '../app/types';
 import { checkIfCanJoin } from '../base/conference/actions';
 import { IJitsiConference } from '../base/conference/reducer';
 import { hideDialog, openDialog } from '../base/dialog/actions';
+import { sanitizeAuthError } from '../saved-login/functions';
 
 import {
     DISABLE_MODERATOR_LOGIN,
@@ -51,7 +52,7 @@ export function authenticateAndUpgradeRole(
             /* onRejected */ (error: any) => {
                 // The lack of an error signals a cancellation.
                 if (error.authenticationError || error.connectionError) {
-                    logger.error('authenticateAndUpgradeRole failed', error);
+                    logger.error('authenticateAndUpgradeRole failed', sanitizeAuthError(error));
                 }
 
                 dispatch(_upgradeRoleFinished(process, error));

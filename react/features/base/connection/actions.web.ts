@@ -7,6 +7,7 @@ import { showWarningNotification } from '../../notifications/actions';
 import { NOTIFICATION_TIMEOUT_TYPE } from '../../notifications/constants';
 import { stopLocalVideoRecording } from '../../recording/actions.any';
 import LocalRecordingManager from '../../recording/components/Recording/LocalRecordingManager.web';
+import { sanitizeAuthError } from '../../saved-login/functions';
 import { setJWT } from '../jwt/actions';
 
 import { _connectInternal } from './actions.any';
@@ -39,7 +40,7 @@ export function connect(id?: string, password?: string) {
 
                     return dispatch(_connectInternal(id, password));
                 }).catch(e => {
-                    logger.error('Connection error', e);
+                    logger.error('Connection error', sanitizeAuthError(e));
                 });
         }
 
