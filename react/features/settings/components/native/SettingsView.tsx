@@ -28,6 +28,7 @@ import GeneralSection from './GeneralSection';
 import LinksSection from './LinksSection';
 import ModeratorSection from './ModeratorSection';
 import NotificationsSection from './NotificationsSection';
+import SavedLoginSection from './SavedLoginSection';
 import { AVATAR_SIZE } from './constants';
 import styles from './styles';
 
@@ -99,6 +100,8 @@ const SettingsView = ({ isInWelcomePage }: IProps) => {
                     </> }
                 <Divider style = { styles.fieldSeparator as ViewStyle } />
                 <AdvancedSection />
+                <Divider style = { styles.fieldSeparator as ViewStyle } />
+                <SavedLoginSection />
                 <Divider style = { styles.fieldSeparator as ViewStyle } />
                 <LinksSection />
             </ScrollView>
