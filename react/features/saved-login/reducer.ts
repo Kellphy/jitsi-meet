@@ -36,19 +36,12 @@ const STORE_NAME = 'features/saved-login';
 
 PersistenceRegistry.register(STORE_NAME, { logins: true }, DEFAULT_STATE);
 
-/**
- * Returns the logins map of the state, guarding against bad persisted values.
- *
- * @param {ISavedLoginState} state - The current state.
- * @returns {Object}
- */
-function _getLogins(state: ISavedLoginState) {
-    const { logins } = state;
+ReducerRegistry.register<ISavedLoginState>(STORE_NAME, (inputState = DEFAULT_STATE, action): ISavedLoginState => {
+    const state = inputState.logins && typeof inputState.logins === 'object'
+        ? inputState
+        : { ...inputState,
+            logins: {} };
 
-    return logins && typeof logins === 'object' ? logins : {};
-}
-
-ReducerRegistry.register<ISavedLoginState>(STORE_NAME, (state = DEFAULT_STATE, action): ISavedLoginState => {
     switch (action.type) {
     case CLEAR_PENDING_LOGIN: {
         const { pending: _pending, ...rest } = state;
@@ -57,7 +50,7 @@ ReducerRegistry.register<ISavedLoginState>(STORE_NAME, (state = DEFAULT_STATE, a
     }
 
     case FORGET_SAVED_LOGIN: {
-        const { [action.serverKey]: _removed, ...logins } = _getLogins(state);
+        const { [action.serverKey]: _removed, ...logins } = state.logins;
 
         return {
             ...state,
@@ -71,7 +64,7 @@ ReducerRegistry.register<ISavedLoginState>(STORE_NAME, (state = DEFAULT_STATE, a
         return {
             ...rest,
             logins: {
-                ..._getLogins(state),
+                ...state.logins,
                 [action.serverKey]: action.login
             }
         };

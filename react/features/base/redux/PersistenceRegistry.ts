@@ -57,7 +57,10 @@ class PersistenceRegistry {
         this._checksum = this._calculateChecksum(filteredPersistedState);
 
         if (typeof __DEV__ !== 'undefined' && __DEV__) {
-            logger.info('redux state rehydrated as', filteredPersistedState);
+            logger.info('redux state rehydrated as', {
+                ...filteredPersistedState,
+                ...filteredPersistedState['features/saved-login'] && { 'features/saved-login': '[redacted]' }
+            });
         }
 
         return filteredPersistedState;

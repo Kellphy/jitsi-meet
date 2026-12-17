@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import PersistenceRegistry from '../base/redux/PersistenceRegistry';
 import ReducerRegistry from '../base/redux/ReducerRegistry';
 
-import { forgetSavedLogin, saveLogin, setAutoLoginServer } from './actions';
+import { clearPendingLogin, forgetSavedLogin, saveLogin, setAutoLoginServer, setPendingLogin } from './actions';
 import { DEFAULT_STATE, ISavedLoginState } from './reducer';
 
 describe('SavedLogin Reducer Unit Tests', () => {
@@ -25,12 +25,45 @@ describe('SavedLogin Reducer Unit Tests', () => {
 
     it('saveLogin stores per server and clears pending', () => {
         const state = reducer({
-            logins: {},
+            logins: { 'other.example.com': { jid: 'o@x', password: 'o' } },
             pending: { jid: 'a@x', password: 'p', mode: 'connection' }
         }, saveLogin('meet.example.com', { jid: 'a@x', password: 'p' }));
 
-        expect(state).toEqual({ logins: { 'meet.example.com': { jid: 'a@x', password: 'p' } } });
+        expect(state).toEqual({ logins: {
+            'meet.example.com': { jid: 'a@x', password: 'p' },
+            'other.example.com': { jid: 'o@x', password: 'o' }
+        } });
         expect(state.pending).toBeUndefined();
+    });
+
+    it('setPendingLogin and clearPendingLogin keep logins and autoLoginServer', () => {
+        const initial: ISavedLoginState = {
+            autoLoginServer: 'h',
+            logins: { h: { jid: 'a', password: 'p' } }
+        };
+        const pending = { jid: 'b', password: 'q', mode: 'conference' as const };
+        const withPending = reducer(initial, setPendingLogin(pending));
+
+        expect(withPending).toEqual({ ...initial,
+            pending });
+
+        const cleared = reducer(withPending, clearPendingLogin());
+
+        expect(cleared).toEqual(initial);
+        expect(cleared.pending).toBeUndefined();
+    });
+
+    it('normalizes malformed persisted logins on any action', () => {
+        // @ts-expect-error testing null persisted logins
+        const state = reducer({ logins: null }, { type: 'UNKNOWN_ACTION' });
+
+        expect(state).toEqual({ logins: {} });
+    });
+
+    it('keeps the state reference for valid input on unknown action', () => {
+        const initial: ISavedLoginState = { logins: { h: { jid: 'a', password: 'p' } } };
+
+        expect(reducer(initial, { type: 'UNKNOWN_ACTION' })).toBe(initial);
     });
 
     it('forgetSavedLogin removes only that server', () => {
