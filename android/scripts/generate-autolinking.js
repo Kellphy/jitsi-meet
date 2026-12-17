@@ -15,7 +15,11 @@ const LIBRE_EXCLUDED_MODULES = [
 
 const root = path.resolve(__dirname, '../..');
 const out = path.join(root, 'node_modules/.jitsi/autolinking.json');
-const config = JSON.parse(execFileSync('npx', [ 'react-native', 'config' ], {
+
+// Run the react-native CLI with the current node binary instead of `npx`,
+// which cannot be spawned without a shell on Windows.
+const rnCli = require.resolve('react-native/cli.js', { paths: [ root ] });
+const config = JSON.parse(execFileSync(process.execPath, [ rnCli, 'config' ], {
     cwd: root,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024
