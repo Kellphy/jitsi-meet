@@ -6,6 +6,7 @@ import { getAutoLoginDecision, getSavedLogin, getServerKey } from '../saved-logi
 import { AutoLoginMode } from '../saved-login/reducer';
 
 import { authenticateAndUpgradeRole } from './actions.native';
+import { isTokenAuthEnabled } from './functions';
 
 /**
  * Signs in with the saved login of the current server, if there is one.
@@ -18,6 +19,11 @@ import { authenticateAndUpgradeRole } from './actions.native';
 export function tryAutoLogin(store: IStore, mode: AutoLoginMode, conference?: IJitsiConference): boolean {
     const { dispatch, getState } = store;
     const state = getState();
+
+    if (isTokenAuthEnabled(state)) {
+        return false;
+    }
+
     const serverKey = getServerKey(state);
     const login = getSavedLogin(state);
 

@@ -26,7 +26,7 @@ describe('SavedLogin Reducer Unit Tests', () => {
     it('saveLogin stores per server and clears pending', () => {
         const state = reducer({
             logins: { 'other.example.com': { jid: 'o@x', password: 'o' } },
-            pending: { jid: 'a@x', password: 'p', mode: 'connection' }
+            pending: { jid: 'a@x', password: 'p', mode: 'connection', serverKey: 'x' }
         }, saveLogin('meet.example.com', { jid: 'a@x', password: 'p' }));
 
         expect(state).toEqual({ logins: {
@@ -41,7 +41,7 @@ describe('SavedLogin Reducer Unit Tests', () => {
             autoLoginServer: 'h',
             logins: { h: { jid: 'a', password: 'p' } }
         };
-        const pending = { jid: 'b', password: 'q', mode: 'conference' as const };
+        const pending = { jid: 'b', password: 'q', mode: 'conference' as const, serverKey: 'x' };
         const withPending = reducer(initial, setPendingLogin(pending));
 
         expect(withPending).toEqual({ ...initial,
@@ -99,7 +99,7 @@ describe('SavedLogin Reducer Unit Tests', () => {
         expect(PersistenceRegistry._getFilteredState({
             'features/saved-login': {
                 logins: { h: { jid: 'a', password: 'p' } },
-                pending: { jid: 'b', password: 'q', mode: 'connection' },
+                pending: { jid: 'b', password: 'q', mode: 'connection', serverKey: 'x' },
                 autoLoginServer: 'h'
             }
         })['features/saved-login']).toEqual({ logins: { h: { jid: 'a', password: 'p' } } });

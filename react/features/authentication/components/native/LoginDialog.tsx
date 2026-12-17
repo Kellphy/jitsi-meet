@@ -10,6 +10,7 @@ import { _abstractMapStateToProps } from '../../../base/dialog/functions';
 import { translate } from '../../../base/i18n/functions';
 import { JitsiConnectionErrors } from '../../../base/lib-jitsi-meet';
 import { setPendingLogin } from '../../../saved-login/actions';
+import { getServerKey } from '../../../saved-login/functions';
 import { authenticateAndUpgradeRole, cancelLogin } from '../../actions.native';
 
 /**
@@ -50,6 +51,11 @@ interface IProps {
      * and upgrading the role of the local participant/user.
      */
     _progress?: number;
+
+    /**
+     * The key (host) of the current server.
+     */
+    _serverKey?: string;
 
     /**
      * Redux store dispatch method.
@@ -275,15 +281,16 @@ class LoginDialog extends Component<IProps, IState> {
      * @returns {void}
      */
     _onLogin() {
-        const { _conference: conference, dispatch } = this.props;
+        const { _conference: conference, _serverKey: serverKey, dispatch } = this.props;
         const { password, username } = this.state;
         const jid = toJid(username, this.props._configHosts ?? {});
         let r;
 
-        dispatch(setPendingLogin({
+        serverKey && dispatch(setPendingLogin({
             jid,
             password,
-            mode: conference ? 'conference' : 'connection'
+            mode: conference ? 'conference' : 'connection',
+            serverKey
         }));
 
         // If there's a conference it means that the connection has succeeded,
@@ -325,7 +332,8 @@ function _mapStateToProps(state: IReduxState) {
         _configHosts: configHosts,
         _connecting: Boolean(connecting) || Boolean(thenableWithCancel),
         _error: connectionError || authenticateAndUpgradeRoleError,
-        _progress: progress
+        _progress: progress,
+        _serverKey: getServerKey(state)
     };
 }
 

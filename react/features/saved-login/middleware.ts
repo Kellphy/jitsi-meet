@@ -11,27 +11,31 @@ import {
     saveLogin,
     setAutoLoginServer
 } from './actions';
-import { getServerKey } from './functions';
+import { getLoginToSave } from './functions';
 
 MiddlewareRegistry.register(({ dispatch, getState }) => next => action => {
+    // The authentication reducer drops this on UPGRADE_ROLE_FINISHED, so read it first.
+    const { thenableWithCancel } = getState()['features/authentication'];
     const result = next(action);
     const state = getState();
-    const { autoLoginServer, pending } = state['features/saved-login'] ?? {};
-    const serverKey = getServerKey(state);
+    const { autoLoginServer } = state['features/saved-login'] ?? {};
 
     switch (action.type) {
-    case CONNECTION_ESTABLISHED:
-        if (pending?.mode === 'connection' && serverKey) {
-            dispatch(saveLogin(serverKey, {
-                jid: pending.jid,
-                password: pending.password
-            }));
-        }
+    case CONNECTION_ESTABLISHED: {
+        const toSave = getLoginToSave(state, 'connection');
+
+        toSave && dispatch(saveLogin(toSave.serverKey, toSave.login));
         autoLoginServer && dispatch(setAutoLoginServer(undefined));
         break;
+    }
 
     case UPGRADE_ROLE_FINISHED: {
         const { error, progress } = action;
+
+        // Ignore completions of a process that is no longer the current one.
+        if (action.thenableWithCancel !== thenableWithCancel) {
+            break;
+        }
 
         if (error) {
             dispatch(clearPendingLogin());
@@ -41,12 +45,9 @@ MiddlewareRegistry.register(({ dispatch, getState }) => next => action => {
                 dispatch(openLoginDialog());
             }
         } else if (progress === 1) {
-            if (pending?.mode === 'conference' && serverKey) {
-                dispatch(saveLogin(serverKey, {
-                    jid: pending.jid,
-                    password: pending.password
-                }));
-            }
+            const toSave = getLoginToSave(state, 'conference');
+
+            toSave && dispatch(saveLogin(toSave.serverKey, toSave.login));
 
             // Join right away instead of waiting for the next "wait for owner" tick.
             autoLoginServer && dispatch(checkIfCanJoin());
@@ -63,6 +64,10 @@ MiddlewareRegistry.register(({ dispatch, getState }) => next => action => {
         break;
 
     case SET_ROOM:
+        dispatch(clearPendingLogin());
+        autoLoginServer && dispatch(setAutoLoginServer(undefined));
+        break;
+
     case CONFERENCE_JOINED:
         autoLoginServer && dispatch(setAutoLoginServer(undefined));
         break;

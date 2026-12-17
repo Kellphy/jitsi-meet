@@ -51,3 +51,29 @@ export function getAutoLoginDecision(state: IReduxState, mode: AutoLoginMode): A
 
     return 'attempt';
 }
+
+/**
+ * Returns the pending (typed) login to save after the given success path, if
+ * it was submitted for the current server and the same path.
+ *
+ * @param {IReduxState} state - The redux state.
+ * @param {AutoLoginMode} mode - The success path that fired.
+ * @returns {Object|undefined}
+ */
+export function getLoginToSave(
+        state: IReduxState,
+        mode: AutoLoginMode): { login: ISavedLogin; serverKey: string; } | undefined {
+    const pending = state['features/saved-login']?.pending;
+
+    if (!pending || pending.mode !== mode || pending.serverKey !== getServerKey(state)) {
+        return undefined;
+    }
+
+    return {
+        login: {
+            jid: pending.jid,
+            password: pending.password
+        },
+        serverKey: pending.serverKey
+    };
+}

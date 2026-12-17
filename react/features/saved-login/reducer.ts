@@ -18,6 +18,7 @@ export interface ISavedLogin {
 
 export interface IPendingLogin extends ISavedLogin {
     mode: AutoLoginMode;
+    serverKey: string;
 }
 
 export interface ISavedLoginState {

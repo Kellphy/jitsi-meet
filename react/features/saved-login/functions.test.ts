@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { IReduxState } from '../app/types';
 
-import { getAutoLoginDecision, getSavedLogin, getServerKey } from './functions';
-import { ISavedLogin } from './reducer';
+import { getAutoLoginDecision, getLoginToSave, getSavedLogin, getServerKey } from './functions';
+import { IPendingLogin, ISavedLogin } from './reducer';
 
 const LOGIN: ISavedLogin = {
     jid: 'alice@meet.example.com',
@@ -14,16 +14,18 @@ interface IOptions {
     autoLoginServer?: string;
     jwt?: string;
     logins?: { [key: string]: ISavedLogin; };
+    pending?: IPendingLogin;
     url?: string;
 }
 
 function makeState(
-        { autoLoginServer, jwt, logins = {}, url = 'https://Meet.Example.com/room' }: IOptions = {}): IReduxState {
+        { autoLoginServer, jwt, logins = {}, pending, url = 'https://Meet.Example.com/room' }: IOptions = {}): IReduxState {
     return {
         'features/base/connection': { locationURL: url ? new URL(url) : undefined },
         'features/base/jwt': { jwt },
         'features/saved-login': { autoLoginServer,
-            logins }
+            logins,
+            pending }
     } as unknown as IReduxState;
 }
 
@@ -84,5 +86,32 @@ describe('saved-login functions', () => {
             logins: { 'meet.example.com': LOGIN } });
 
         expect(getAutoLoginDecision(state, 'connection')).toBe('attempt');
+    });
+
+    it('getLoginToSave returns the pending login for the same server and mode', () => {
+        const state = makeState({ pending: { ...LOGIN,
+            mode: 'connection',
+            serverKey: 'meet.example.com' } });
+
+        expect(getLoginToSave(state, 'connection')).toEqual({ login: LOGIN,
+            serverKey: 'meet.example.com' });
+    });
+
+    it('getLoginToSave returns nothing when submitted for another server', () => {
+        const state = makeState({ pending: { ...LOGIN,
+            mode: 'connection',
+            serverKey: 'a.example.com' },
+        url: 'https://b.example.com/room' });
+
+        expect(getLoginToSave(state, 'connection')).toBeUndefined();
+    });
+
+    it('getLoginToSave returns nothing on a mode mismatch or without pending', () => {
+        const state = makeState({ pending: { ...LOGIN,
+            mode: 'conference',
+            serverKey: 'meet.example.com' } });
+
+        expect(getLoginToSave(state, 'connection')).toBeUndefined();
+        expect(getLoginToSave(makeState(), 'conference')).toBeUndefined();
     });
 });

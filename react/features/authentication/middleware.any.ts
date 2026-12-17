@@ -165,7 +165,7 @@ MiddlewareRegistry.register(store => next => action => {
                 && !jwt) {
             error.recoverable = true;
 
-            _handleLogin(store);
+            _handleLogin(store, true);
         }
 
         break;
@@ -254,9 +254,11 @@ function _isWaitingForModerator({ getState }: IStore) {
  *
  * @param {Store} store - The redux store in which the specified {@code action}
  * is being dispatched.
+ * @param {boolean} allowAutoLogin - Whether a saved login may be used (only
+ * when the connection was refused, not on a manual login request).
  * @returns {void}
  */
-function _handleLogin(store: IStore) {
+function _handleLogin(store: IStore, allowAutoLogin = false) {
     const { dispatch, getState } = store;
     const state = getState();
     const config = state['features/base/config'];
@@ -275,7 +277,7 @@ function _handleLogin(store: IStore) {
     }
 
     if (!isTokenAuthEnabled(state)) {
-        tryAutoLogin(store, 'connection') || dispatch(openLoginDialog());
+        (allowAutoLogin && tryAutoLogin(store, 'connection')) || dispatch(openLoginDialog());
 
         return;
     }
