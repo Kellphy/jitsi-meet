@@ -47,11 +47,12 @@ export function tryAutoLogin(store: IStore, mode: AutoLoginMode, conference?: IJ
 }
 
 /**
- * Returns whether a saved login is currently being tried.
+ * Returns whether an automatic role upgrade with the saved login is running.
  *
  * @param {IReduxState} state - The redux state.
  * @returns {boolean}
  */
 export function isAutoLoginInProgress(state: IReduxState): boolean {
-    return Boolean(state['features/saved-login']?.autoLoginServer);
+    return Boolean(state['features/saved-login']?.autoLoginServer)
+        && Boolean(state['features/authentication'].thenableWithCancel);
 }
